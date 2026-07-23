@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#05090b" />
+    <meta name="description" content="免安装、离线运行的双手手势 X-Ray 视觉效果。" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%2305090b' d='M0 0h32v32H0z'/%3E%3Cpath fill='none' stroke='%2356e8ff' stroke-width='2' d='m16 3 13 13-13 13L3 16Z'/%3E%3C/svg%3E" />
+    <title>Hand Field / X-Ray</title>
+  </head>
+  <body>
+    <main class="app" id="app">
+      <video id="camera" autoplay playsinline muted aria-hidden="true"></video>
+      <canvas id="stage" aria-label="实时摄像头手势 X-Ray 画面"></canvas>
+
+      <div class="grain" aria-hidden="true"></div>
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="Hand Field 首页">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span class="brand-copy"><b>HAND FIELD</b><small>PORTABLE X-RAY LAB</small></span>
+        </a>
+        <div class="status" id="status" role="status" aria-live="polite">
+          <span class="status-dot"></span>
+          <span id="statusText">等待启动</span>
+        </div>
+      </header>
+
+      <aside class="telemetry" aria-label="识别状态">
+        <p class="eyebrow">LIVE TELEMETRY</p>
+        <dl>
+          <div><dt>HAND</dt><dd id="handCount">00</dd></div>
+          <div><dt>FIELD</dt><dd id="fieldState">IDLE</dd></div>
+          <div><dt>LOCK</dt><dd id="frameCount">00 / 04</dd></div>
+          <div><dt>FPS</dt><dd id="fps">--</dd></div>
+        </dl>
+        <div class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+      </aside>
+
+      <section class="intro" id="intro" aria-labelledby="introTitle">
+        <p class="eyebrow">NO INSTALLATION · LOCAL PROCESSING</p>
+        <h1 id="introTitle">用双手打开<br /><em>X-Ray</em> 视野</h1>
+        <p class="lede">双手围出窗口，任意一只手捏合即可锁定。松手后继续移动双手，创建下一个 X-Ray 窗口。</p>
+        <div class="actions">
+          <button class="primary" id="startButton" type="button">
+            <span>启用摄像头</span><i aria-hidden="true">↗</i>
+          </button>
+          <button class="secondary" id="demoButton" type="button">先看演示</button>
+        </div>
+        <p class="compatibility">推荐使用 Chrome 或 Edge · 首次启动需允许摄像头权限</p>
+      </section>
+
+      <div class="guide" id="guide" hidden>
+        <span class="guide-index" id="guideIndex">01</span>
+        <p id="guideText"><b>移动双手</b><br />拇指 + 食指构成四角</p>
+      </div>
+
+      <div class="controls" id="controls" hidden>
+        <div class="level-control">
+          <label for="intensity">X-RAY <output id="intensityValue">72</output></label>
+          <input id="intensity" type="range" min="35" max="100" value="72" />
+        </div>
+        <div class="control-actions">
+          <button class="lock-button" id="lockButton" type="button">锁定当前框</button>
+          <button id="undoButton" type="button" title="撤销最后一个框">撤销</button>
+          <button id="clearButton" type="button" title="清空全部框">清空</button>
+          <button id="settingsButton" type="button" aria-expanded="false" aria-controls="settingsPanel">设置</button>
+          <button id="fullscreenButton" type="button" aria-label="切换全屏">全屏</button>
+        </div>
+      </div>
+
+      <section class="settings-panel" id="settingsPanel" hidden aria-label="多框设置">
+        <header><span>FIELD SETTINGS</span><button id="closeSettingsButton" type="button" aria-label="关闭设置">×</button></header>
+        <label for="maxFrames"><span>最多保留框数</span><output id="maxFramesValue">4</output></label>
+        <input id="maxFrames" type="range" min="1" max="8" value="4" />
+        <label for="pinchSensitivity"><span>捏合灵敏度</span><output id="pinchValue">中</output></label>
+        <input id="pinchSensitivity" type="range" min="25" max="55" value="38" />
+        <label for="frozenBrightness"><span>冻结框亮度</span><output id="brightnessValue">82</output></label>
+        <input id="frozenBrightness" type="range" min="35" max="100" value="82" />
+        <fieldset class="color-setting">
+          <legend>窗口配色</legend>
+          <div class="color-swatches" id="colorSwatches">
+            <button type="button" data-color-mode="cyan" style="--swatch:#56e8ff" aria-label="冰川蓝" title="冰川蓝"></button>
+            <button type="button" data-color-mode="emerald" style="--swatch:#55ffaa" aria-label="生命绿" title="生命绿"></button>
+            <button type="button" data-color-mode="violet" style="--swatch:#bd6aff" aria-label="紫电" title="紫电"></button>
+            <button type="button" data-color-mode="ember" style="--swatch:#ff543d" aria-label="熔岩红" title="熔岩红"></button>
+            <button type="button" data-color-mode="amber" style="--swatch:#ffc738" aria-label="琥珀金" title="琥珀金"></button>
+            <button class="multi-swatch" type="button" data-color-mode="multi" aria-label="多彩轮换" title="每个框使用不同颜色"></button>
+          </div>
+          <output id="colorModeValue">冰川蓝</output>
+        </fieldset>
+        <label class="toggle" for="rememberFrames"><span>刷新后保留冻结框</span><input id="rememberFrames" type="checkbox" /></label>
+        <p>提示：框展开后，用任意一只手将拇指和食指捏合。系统会锁定捏合前最后一个稳定位置。</p>
+      </section>
+
+      <div class="frame-tags" id="frameTags" aria-hidden="true"></div>
+      <div class="lock-toast" id="lockToast" role="status" aria-live="polite" hidden>FRAME 01 LOCKED</div>
+
+      <div class="error-panel" id="errorPanel" hidden role="alert">
+        <p class="eyebrow">STARTUP INTERRUPTED</p>
+        <h2>摄像头没有启动</h2>
+        <p id="errorMessage"></p>
+        <button id="retryButton" type="button">重新尝试</button>
+      </div>
+
+      <footer><span>MP / 02 HANDS / 08 FIELDS</span><span>LOCAL OFFLINE BUILD 02</span></footer>
+    </main>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
